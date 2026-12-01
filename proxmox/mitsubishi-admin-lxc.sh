@@ -7,8 +7,8 @@
 #   Aktualisieren:  ./mitsubishi-admin-lxc.sh update <CTID>
 #
 # Quelltext: liegt das Skript in einem ausgecheckten Repo (../app vorhanden), wird dieses
-# verwendet. Sonst wird das (private) Repo mit GITHUB_TOKEN geklont (Token braucht nur
-# Leserechte auf dieses Repo). Das Token landet NICHT im Container.
+# verwendet. Sonst wird das Repo geklont (bei privatem Repo mit GITHUB_TOKEN, nur Leserecht).
+# Ein Token landet NICHT im Container.
 #
 # Einstellungen per Umgebungsvariable (alle optional):
 #   CTID, CT_HOSTNAME=mitsubishi-admin, STORAGE (Container-Storage), TEMPLATE_STORAGE=local,
@@ -42,10 +42,11 @@ fetch_source() {
   else
     command -v git >/dev/null || die "git fehlt (apt install git) oder Skript aus dem ausgecheckten Repo starten."
     local url="https://github.com/$REPO.git"
-    [[ -n ${GITHUB_TOKEN:-} ]] || die "Privates Repo: bitte GITHUB_TOKEN setzen (oder Skript aus einem Checkout starten)."
     msg "Klone $REPO ($BRANCH)"
-    GIT_TERMINAL_PROMPT=0 git -c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)" \
-      clone --depth 1 --branch "$BRANCH" "$url" "$WORK/src" >/dev/null 2>&1 || die "Klonen fehlgeschlagen (Token/Repo-Name prüfen)."
+    local auth=()
+    [[ -n ${GITHUB_TOKEN:-} ]] && auth=(-c "http.extraheader=Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)")
+    GIT_TERMINAL_PROMPT=0 git "${auth[@]}" clone --depth 1 --branch "$BRANCH" "$url" "$WORK/src" >/dev/null 2>&1 \
+      || die "Klonen fehlgeschlagen (Repo-Name prüfen; bei privatem Repo GITHUB_TOKEN setzen)."
     SRC="$WORK/src"
   fi
   tar czf "$WORK/app.tgz" -C "$SRC" app requirements.txt

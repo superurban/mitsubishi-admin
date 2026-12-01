@@ -28,11 +28,11 @@ Dann <http://localhost:8080>. Ohne `ADMIN_PASSWORD` ist die Oberfläche **nicht*
 Auf dem Proxmox-Host als root:
 
 ```bash
-git clone https://github.com/superurban/mitsubishi-admin.git   # privat: Zugriff/Token nötig
+git clone https://github.com/superurban/mitsubishi-admin.git
 cd mitsubishi-admin
 ./proxmox/mitsubishi-admin-lxc.sh
 ```
-Ohne Checkout geht es mit `GITHUB_TOKEN` (nur Leserecht auf dieses Repo) – das Skript klont dann selbst.
+Ohne Checkout: `bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/proxmox/mitsubishi-admin-lxc.sh)"` – das Skript klont dann selbst.
 Es legt einen unprivilegierten Debian-Container an (512 MB RAM, 2 GB Disk, DHCP), richtet einen
 systemd-Dienst auf Port 8080 ein und zeigt am Ende Adresse, Benutzer und das generierte Passwort an.
 
