@@ -35,7 +35,7 @@ trap 'rm -rf "$WORK"' EXIT
 # --- Quelltext beschaffen ----------------------------------------------------
 fetch_source() {
   local here
-  here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  here=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)
   if [[ -d "$here/../app" && -f "$here/../requirements.txt" ]]; then
     msg "Verwende lokalen Quelltext aus $here/.."
     SRC=$(cd "$here/.." && pwd)
