@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klima Admin</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --ink: #1a1d23; --muted: #545d6e; --line: #e3e6ec;
+    --accent: #d6001c; --accent-ink: #fff; --ok: #12805c; --warn: #b54708; --err: #c01048;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --card: #1d2026; --ink: #eceef2; --muted: #98a2b3; --line: #2c3038; --err: #ff6b8e; --ok: #4ade9c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=text], select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { color: var(--err); }
+  button:disabled { opacity: .5; cursor: default; }
+  .grow { flex: 1; min-width: 180px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+  .stat .v { font-size: 22px; font-weight: 600; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .temp { display: flex; align-items: center; gap: 10px; }
+  .temp .big { font-size: 28px; font-weight: 600; min-width: 90px; text-align: center; }
+  .temp button { width: 40px; height: 40px; padding: 0; font-size: 20px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .status { font-size: 13px; padding: 8px 12px; border-radius: 8px; margin-bottom: 16px; display: none; }
+  .status.show { display: block; }
+  .status.err { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+  .status.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .hidden { display: none; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Klima Admin</h1>
+
+  <div id="status" class="status"></div>
+
+  <section class="card">
+    <div class="row">
+      <div class="grow">
+        <label for="host">IP-Adresse der Anlage (WLAN-Adapter)</label>
+        <input id="host" type="text" placeholder="192.168.1.50" autocomplete="off" inputmode="decimal">
+      </div>
+      <div style="align-self:flex-end" class="row">
+        <button id="connect" class="primary">Verbinden</button>
+        <button id="disconnect" class="hidden">Trennen</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="panel" class="hidden">
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><div class="v" id="s-room">–</div><div class="k">Raumtemperatur</div></div>
+        <div class="stat"><div class="v" id="s-out">–</div><div class="k">Außentemperatur</div></div>
+        <div class="stat"><div class="v" id="s-power">–</div><div class="k">Leistung</div></div>
+        <div class="stat"><div class="v" id="s-op">–</div><div class="k">Verdichter</div></div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </section>
+
+    <section class="card">
+      <div class="grid">
+        <div>
+          <label>Betrieb</label>
+          <div class="seg" id="power">
+            <button data-v="ON">Ein</button><button data-v="OFF">Aus</button>
+          </div>
+        </div>
+        <div>
+          <label>Solltemperatur</label>
+          <div class="temp">
+            <button id="t-minus" aria-label="kälter">−</button>
+            <div class="big" id="t-val">–</div>
+            <button id="t-plus" aria-label="wärmer">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="grid">
+        <div><label>Modus</label><div class="seg" id="mode"></div></div>
+        <div><label>Lüfter</label><div class="seg" id="fan"></div></div>
+        <div><label for="vane_v">Lamelle vertikal</label><select id="vane_v"></select></div>
+        <div><label for="vane_h">Lamelle horizontal</label><select id="vane_h"></select></div>
+        <div>
+          <label for="dehum">Entfeuchtung (%)</label>
+          <input id="dehum" type="text" inputmode="numeric" placeholder="0–100">
+        </div>
+        <div>
+          <label>Energiesparen</label>
+          <label class="switch"><input type="checkbox" id="psave"> aktiv</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <button id="refresh">Aktualisieren</button>
+        <button id="buzzer">Signalton</button>
+        <button id="reboot" class="danger">Adapter neu starten</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let host = null, opts = null, cur = null, pollTimer = null, tempDebounce = null;
+
+const MODE_DE = { AUTO: "Auto", HEATER: "Heizen", DEHUM: "Entfeuchten", COOLER: "Kühlen", FAN: "Lüfter" };
+const FAN_DE = { AUTO: "Auto", S1: "1", S2: "2", S3: "3", S4: "4", FULL: "Max" };
+
+function say(msg, kind = "err") {
+  const el = $("status");
+  el.textContent = msg; el.className = "status show " + kind;
+  if (kind === "ok") setTimeout(() => (el.className = "status"), 2500);
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body ? {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  } : undefined);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Fehler " + res.status);
+  return data;
+}
+
+function seg(id, values, labels, onPick) {
+  const box = $(id); box.innerHTML = "";
+  values.forEach((v) => {
+    const b = document.createElement("button");
+    b.textContent = labels[v] ?? v; b.dataset.v = v;
+    b.onclick = () => onPick(v);
+    box.appendChild(b);
+  });
+}
+function mark(id, value) {
+  document.querySelectorAll("#" + id + " button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(value)));
+}
+function fillSelect(id, values, onPick) {
+  const s = $(id); s.innerHTML = "";
+  values.forEach((v) => s.add(new Option(v, v)));
+  s.onchange = () => onPick(s.value);
+}
+
+function render(st) {
+  cur = st;
+  const g = st.general || {}, s = st.sensors || {}, e = st.energy || {};
+  const t = (v) => (v == null ? "–" : v.toFixed(1) + " °C");
+  $("s-room").textContent = t(s.room_temperature);
+  $("s-out").textContent = t(s.outside_temperature);
+  $("s-power").textContent = e.power_watt != null ? e.power_watt + " W" : "–";
+  $("s-op").textContent = e.operating == null ? "–" : e.operating ? "läuft" : "aus";
+  const bits = [st.mac && "MAC " + st.mac, st.serial && "Serie " + st.serial, st.rssi && "RSSI " + st.rssi,
+    st.cloud_connect != null && "MELCloud: " + (st.cloud_connect ? "verbunden" : "aus"),
+    st.errors && st.errors.abnormal && "FEHLER " + st.errors.code];
+  $("meta").textContent = bits.filter(Boolean).join(" · ");
+  mark("power", g.power === "ON" ? "ON" : "OFF");
+  $("t-val").textContent = g.temperature != null ? g.temperature.toFixed(1) + " °C" : "–";
+  mark("mode", g.mode); mark("fan", g.fan);
+  if (document.activeElement !== $("vane_v")) $("vane_v").value = g.vane_v;
+  if (document.activeElement !== $("vane_h")) $("vane_h").value = g.vane_h;
+  if (document.activeElement !== $("dehum")) $("dehum").value = g.dehumidifier ?? "";
+  $("psave").checked = !!g.power_saving;
+}
+
+async function send(change, okMsg = "Gesendet") {
+  try {
+    render(await api("/api/control", { host, ...change }));
+    say(okMsg, "ok");
+    // Das Gerät übernimmt Änderungen verzögert – nach ein paar Sekunden erneut lesen.
+    setTimeout(refresh, 5500);
+  } catch (e) { say(e.message); }
+}
+
+async function refresh() {
+  if (!host) return;
+  try { render(await api("/api/state?host=" + encodeURIComponent(host))); }
+  catch (e) { say(e.message); }
+}
+
+async function connect() {
+  const h = $("host").value.trim();
+  if (!h) return say("Bitte IP-Adresse eingeben");
+  $("connect").disabled = true; $("connect").textContent = "Verbinde …";
+  try {
+    if (!opts) opts = await api("/api/options");
+    const st = await api("/api/connect", { host: h });
+    host = st.host;
+    seg("mode", opts.mode, MODE_DE, (v) => send({ mode: v }));
+    seg("fan", opts.fan, FAN_DE, (v) => send({ fan: v }));
+    fillSelect("vane_v", opts.vane_v, (v) => send({ vane_v: v }));
+    fillSelect("vane_h", opts.vane_h, (v) => send({ vane_h: v }));
+    render(st);
+    $("panel").classList.remove("hidden");
+    $("disconnect").classList.remove("hidden");
+    $("status").className = "status";
+    try { localStorage.setItem("klima-host", host); } catch {}
+    clearInterval(pollTimer); pollTimer = setInterval(refresh, 15000);
+  } catch (e) { say(e.message); }
+  finally { $("connect").disabled = false; $("connect").textContent = "Verbinden"; }
+}
+
+async function disconnect() {
+  clearInterval(pollTimer);
+  try { await api("/api/disconnect", { host }); } catch {}
+  host = null; $("panel").classList.add("hidden"); $("disconnect").classList.add("hidden");
+}
+
+$("connect").onclick = connect;
+$("host").onkeydown = (e) => e.key === "Enter" && connect();
+$("disconnect").onclick = disconnect;
+$("refresh").onclick = refresh;
+document.querySelectorAll("#power button").forEach((b) => (b.onclick = () => send({ power: b.dataset.v })));
+
+function nudge(d) {
+  if (!cur || !cur.general) return;
+  const base = cur.general.temperature;
+  const next = Math.min(31, Math.max(16, base + d));
+  cur.general.temperature = next; $("t-val").textContent = next.toFixed(1) + " °C";
+  clearTimeout(tempDebounce);
+  tempDebounce = setTimeout(() => send({ temperature: next }), 700);
+}
+$("t-minus").onclick = () => nudge(-0.5);
+$("t-plus").onclick = () => nudge(0.5);
+
+$("dehum").onchange = () => {
+  const n = parseInt($("dehum").value, 10);
+  if (Number.isNaN(n) || n < 0 || n > 100) return say("Entfeuchtung: Wert von 0 bis 100");
+  send({ dehumidifier: n });
+};
+$("psave").onchange = () => send({ power_saving: $("psave").checked });
+$("buzzer").onclick = async () => { try { render(await api("/api/buzzer", { host })); say("Signalton gesendet", "ok"); } catch (e) { say(e.message); } };
+$("reboot").onclick = async () => {
+  if (!confirm("Den WLAN-Adapter wirklich neu starten? Er ist danach ca. 1 Minute nicht erreichbar.")) return;
+  try { await api("/api/reboot", { host }); say("Neustart ausgelöst – Verbindung getrennt", "ok"); disconnect(); } catch (e) { say(e.message); }
+};
+
+try { const h = localStorage.getItem("klima-host"); if (h) $("host").value = h; } catch {}
+</script>
+</body>
+</html>
