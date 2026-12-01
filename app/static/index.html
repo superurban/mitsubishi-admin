@@ -226,7 +226,7 @@ async function disconnect() {
 }
 
 $("connect").onclick = connect;
-$("host").onkeydown = (e) => e.key === "Enter" && connect();
+$("host").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
 $("disconnect").onclick = disconnect;
 $("refresh").onclick = refresh;
 document.querySelectorAll("#power button").forEach((b) => (b.onclick = () => send({ power: b.dataset.v })));
