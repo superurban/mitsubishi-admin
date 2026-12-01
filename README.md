@@ -32,7 +32,7 @@ git clone https://github.com/superurban/mitsubishi-admin.git
 cd mitsubishi-admin
 ./proxmox/mitsubishi-admin-lxc.sh
 ```
-Ohne Checkout: `bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/proxmox/mitsubishi-admin-lxc.sh)"` – das Skript klont dann selbst.
+Ohne Checkout: `bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/proxmox/mitsubishi-admin-lxc.sh)"` – das Skript lädt den Code dann selbst (kein git nötig).
 Es legt einen unprivilegierten Debian-Container an (512 MB RAM, 2 GB Disk, DHCP), richtet einen
 systemd-Dienst auf Port 8080 ein und zeigt am Ende Adresse, Benutzer und das generierte Passwort an.
 
