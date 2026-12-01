@@ -25,15 +25,25 @@ Dann <http://localhost:8080>. Ohne `ADMIN_PASSWORD` ist die Oberfläche **nicht*
 | `ALLOW_PUBLIC_TARGETS=1` | auch Ziel-IPs außerhalb privater Netze erlauben (Standard: aus) |
 
 ## Proxmox (LXC-Container)
+
+### Empfohlen: im Stil der Proxmox VE Community Scripts
+Nutzt die Engine von [community-scripts](https://github.com/community-scripts/core) (Menü mit
+Standard-/Erweiterten Einstellungen, passendes Template, Nesting usw.); `ct/` und `install/` kommen aus diesem Repo.
 Auf dem Proxmox-Host als root:
 
 ```bash
-git clone https://github.com/superurban/mitsubishi-admin.git
-cd mitsubishi-admin
-./proxmox/mitsubishi-admin-lxc.sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/ct/mitsubishi-admin.sh)"
 ```
-Ohne Checkout: `bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/proxmox/mitsubishi-admin-lxc.sh)"` – das Skript lädt den Code dann selbst (kein git nötig).
-Es legt einen unprivilegierten Debian-Container an (512 MB RAM, 2 GB Disk, DHCP), richtet einen
+Standard: Debian 13, 1 CPU, 512 MB RAM, 2 GB Disk, Port 8080. Zugangsdaten stehen im Container unter
+`~/mitsubishi-admin.creds`. **Update:** denselben Befehl im Container ausführen.
+
+Hinweis: Die Engine fragt beim Start nach optionaler Diagnose-/Telemetrie-Übermittlung an community-scripts.
+
+### Alternative: eigenständiges Skript (ohne Fremd-Engine)
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/superurban/mitsubishi-admin/main/proxmox/mitsubishi-admin-lxc.sh)"
+```
+Legt einen unprivilegierten Debian-Container an (512 MB RAM, 2 GB Disk, DHCP), richtet einen
 systemd-Dienst auf Port 8080 ein und zeigt am Ende Adresse, Benutzer und das generierte Passwort an.
 
 Anpassen per Variablen, z. B.:

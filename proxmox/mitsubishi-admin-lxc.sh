@@ -106,7 +106,8 @@ fetch_source
 
 msg "Suche Debian-Template"
 pveam update >/dev/null
-TEMPLATE=$(pveam available --section system | awk '{print $2}' | grep -E '^debian-1[2-9]-standard' | sort -V | tail -1)
+ARCH=$(dpkg --print-architecture)
+TEMPLATE=$(pveam available --section system | awk '{print $2}' | grep -E "^debian-1[3-9]-standard_.*_${ARCH}\." | sort -V | tail -1)
 [[ -n $TEMPLATE ]] || die "Kein Debian-Template gefunden."
 if ! pveam list "$TEMPLATE_STORAGE" | grep -q "$TEMPLATE"; then
   msg "Lade $TEMPLATE"
