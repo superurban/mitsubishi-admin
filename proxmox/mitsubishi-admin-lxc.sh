@@ -121,7 +121,7 @@ EXTRA=()
 
 msg "Erstelle Container $CTID ($CT_HOSTNAME) auf $STORAGE"
 pct create "$CTID" "$TEMPLATE_STORAGE:vztmpl/$TEMPLATE" \
-  --hostname "$CT_HOSTNAME" --unprivileged 1 --onboot 1 \
+  --hostname "$CT_HOSTNAME" --unprivileged 1 --features nesting=1 --onboot 1 \
   --cores "$CORES" --memory "$RAM_MB" --swap 256 \
   --rootfs "$STORAGE:$DISK_GB" --net0 "$NET" \
   --tags mitsubishi --description "Mitsubishi Admin (lokale Klima-Steuerung)" \
